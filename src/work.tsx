@@ -1,8 +1,6 @@
-import { InteractiveListPreview } from "@/kit/interactive-list-preview";
 import type { CSSProperties, ReactNode } from "react";
 import { Arrow, Colophon, Roll } from "./chrome";
 import { ABOUT, ENTRIES, LINKEDIN, NAME, period, type Entry } from "./profile";
-import { formatDate, type Post } from "./writing";
 
 function Tile({ plate }: { plate: string }) {
   return (
@@ -47,27 +45,6 @@ function Plate({ entry }: { entry: Entry }) {
         <span className="plate-name">{entry.name}</span>
       )}
     </>
-  );
-}
-
-/** A post's plate: the post itself, a sheet on its tile running off the foot. */
-export function PostPlate({ post }: { post: Post }) {
-  return (
-    <span className="plate plate-post">
-      <Tile plate={post.plate} />
-      <span className="sheet">
-        <span className="sheet-top">
-          <span>{formatDate(post.date)}</span>
-          <span>{post.minutes} min read</span>
-        </span>
-        <span className="sheet-title">{post.title}</span>
-        {post.opening.map((p) => (
-          <span key={p} className="sheet-p">
-            {p}
-          </span>
-        ))}
-      </span>
-    </span>
   );
 }
 
@@ -161,7 +138,9 @@ export function Case({ entry }: { entry: Entry }) {
   return (
     <Page
       id={entry.id}
-      title={`${entry.name}, ${entry.title}, ${period(entry)}`}
+      title={[entry.name, entry.title, period(entry)]
+        .filter(Boolean)
+        .join(", ")}
     >
       <div className="case-hero plate" data-hero="">
         <Plate entry={entry} />
@@ -232,50 +211,11 @@ export function About() {
   );
 }
 
-/** Every role, newest first: its plate under the pointer, its page on a click. */
-function Work() {
-  return (
-    <Page id="work" title="Work">
-      <div className="work-page">
-        <p className="shead">Work</p>
-        <InteractiveListPreview
-          className="roles overflow-visible bg-transparent"
-          variant="index"
-          previewScale={0.9}
-          previewClassName="left-[44%]"
-          aria-label="Work"
-          items={ENTRIES.map((e) => ({
-            id: e.id,
-            label: (
-              <button
-                type="button"
-                className="row-open"
-                commandfor={e.id}
-                command="show-modal"
-              >
-                {e.name}
-              </button>
-            ),
-            meta: period(e),
-            description: e.title,
-            preview: (
-              <span className="plate">
-                <Plate entry={e} />
-              </span>
-            ),
-          }))}
-        />
-      </div>
-    </Page>
-  );
-}
-
-/** The pages every screen can open: the owner, the work, and each role. */
+/** The pages every screen can open: the owner and each role. */
 export function Dialogs() {
   return (
     <>
       <About />
-      <Work />
       {ENTRIES.map((e) => (
         <Case key={e.id} entry={e} />
       ))}

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Footer, Header } from "@/chrome";
+import { Header } from "@/chrome";
 import { formatDate, post, posts, slugs } from "@/writing";
 
 export const dynamicParams = false;
@@ -49,7 +49,12 @@ export default async function Piece({ params }: Props) {
             <time dateTime={p.date}>{formatDate(p.date)}</time>
           </div>
           <header className="piece-head">
-            <h1>{p.title}</h1>
+            <h1>
+              <span className="hash" aria-hidden="true">
+                #
+              </span>
+              {p.title}
+            </h1>
             <p>{p.summary}</p>
           </header>
           <div className="prose">
@@ -73,7 +78,6 @@ export default async function Piece({ params }: Props) {
           ) : null}
         </article>
       </main>
-      <Footer />
     </div>
   );
 }

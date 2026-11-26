@@ -4,14 +4,10 @@ export const LINKEDIN = "https://www.linkedin.com/in/oscar-a-b-orellana/";
 
 export const X = "https://x.com/oscaraborellana";
 
-export const COLOPHON = [
-  "Oscar Antonio",
-  "Borlund Orellana",
-  "Founder & Builder",
-];
+export const COLOPHON = [NAME, "2026"];
 
 export const DESCRIPTION =
-  "Founder and builder. I teach machines to work, and design for the people beside them.";
+  "I’m teaching machines to do the world’s work on their own.";
 
 /** A run of text, or a link. */
 export type Words = string | { readonly text: string; readonly href: string };
@@ -47,7 +43,7 @@ export interface Logo {
 export interface Entry {
   readonly id: string;
   readonly name: string;
-  readonly title: string;
+  readonly title?: string;
   /** YYYY-MM */
   readonly from: string;
   /** YYYY-MM; absent while it lasts. */
@@ -67,10 +63,9 @@ export const ENTRIES: readonly Entry[] = [
   {
     id: "stealth",
     name: "Stealth",
-    title: "Founder",
     from: "2026-06",
-    tags: ["Founder", "Research", "Infrastructure"],
-    body: "Every so often a problem grabs you and won’t let go. This one is big enough to scare me and still unsolved, so I left Legora to build it. We are in stealth, backed by some of the best people in the world.",
+    tags: ["Research", "Infrastructure"],
+    body: "Every so often a problem grabs you and won’t let go. This one is big enough to scare me and still unsolved, so I left Legora to build it. Machines are beginning to do real work on their own, for hours now and soon for days, and most of what they still lack is not intelligence. We are building the knowledge computer from first principles: one small idea, taken as far as it will go. We are in stealth, backed by some of the best people in the world.",
     plate: "surf-lime-4",
   },
   {
@@ -112,10 +107,10 @@ export const ENTRIES: readonly Entry[] = [
   {
     id: "rig",
     name: "Rig.dev",
-    title: "Founder & CEO",
+    title: "CEO",
     from: "2021-01",
     to: "2023-08",
-    tags: ["Founder", "Open source", "Go", "Kubernetes"],
+    tags: ["Open source", "Go", "Kubernetes"],
     body: "I wrote the first lines of Rig.dev in my dorm room at 23. We raised €2.2M in venture funding, and I led the team that built the open-source application platform for Kubernetes in Go: SDKs, a web console, CLI tools and authentication modules.",
     plate: "layers-green-5",
     logo: { src: "/logos/rig.webp", aspect: 4.11 },
