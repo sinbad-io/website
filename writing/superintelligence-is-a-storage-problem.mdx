@@ -1,20 +1,37 @@
 ---
 title: Superintelligence is a storage problem
 date: 2026-10-23
-summary: Why I think agents should keep what they know apart from the model
+summary: Models scale out next, not up, and horizontal scale moves the bottleneck from the model to state
 plate: swell-cyan-3
 ---
 
-Models get better every few months, and people don't. Still, most AI today is built around a person. You paste in the context, read the answer and carry what matters over to the next chat. The model does the computing and you do the remembering, so the whole thing improves only as fast as you do.
+## Abstract
 
-I think this changes when the model becomes a stateless function you swap whenever a better one ships, and everything the agent knows lives somewhere that outlasts it. Its files, its memory, its unfinished work and the log of every call it made.
+Models have scaled vertically: parameters, data, context. The next axis is horizontal: many instances working in parallel for days. That moves the bottleneck from the model to state. We argue for one actor per agent with a copy-on-write file system on object storage, committed by one conditional write, and show from list prices that this makes swarms cheap.
 
-Infrastructure has gone through this a few times already. Kubernetes moved state out of servers into etcd, so a pod can die and the next one starts from the same desired state. Neon took the disk out of Postgres, so compute holds nothing, a branch is copy on write and an idle database costs only its bytes. turbopuffer did the same for search, with S3 as the source of truth and NVMe as a cache. When Databricks bought Neon in 2025, more than 80 percent of the databases on it were being created by agents, which says a lot about who this design ends up serving.
+## 1. Out, not up
 
-The version I keep coming back to puts the whole agent on a bucket. One LSM tree on S3, with its WAL, its SSTs and a manifest. Since 2024 S3 can compare and swap on a write, which is enough to fence off a stale writer without a consensus service beside it. Each step of the agent commits as one write, so the email and the memory of sending it land together or not at all.
+One agent is one serial thread. At about 100 tokens a second it emits at most 8.6M tokens a day, whatever the model. Parallelism already pays: repeated sampling lifts an open model on SWE-bench Lite from 15.9% with one attempt to 56% with 250 ([Brown et al., 2024](https://arxiv.org/abs/2407.21787)), and a lead agent with subagents beats a single agent by 90.2% on Anthropic's internal research eval, with token usage explaining most of the variance ([Anthropic, 2025](https://www.anthropic.com/engineering/multi-agent-research-system)).
 
-Latency looks like the weak point, but a write to S3 takes tens of milliseconds and a step already waits seconds on a model, so it barely shows. Cost matters more. A gigabyte in S3 is about 2 cents a month, against about 24 on replicated SSD and around 5 dollars in RAM. Keeping everything an agent has ever done is only affordable at the first price, and an agent that is asleep costs nothing beyond its bytes.
+## 2. State is the bottleneck
 
-What I find most interesting is how much follows from files that never change. A fork is a new manifest pointing at the same files, so an agent can be copied in under a second and try a problem ten ways at once. A new model can replay last month's work before it touches anything real, and each correction a person makes becomes a test the next model has to pass.
+A VM per agent ties state to a host and copies in time proportional to size. A shared database couples agents through rows and locks. A global log or coordinator serialises commits: a million agents committing every ten seconds is 100,000 commits a second through one point.
 
-If that holds, a new model no longer starts over. It picks up where the last one stopped, and the agent gets better with every release without a person having to carry it. That is most of what I mean when I say superintelligence is a storage problem.
+## 3. Prior art
+
+Neon: stateless Postgres compute, copy-on-write branches, an idle database costs its bytes; over 80% of its databases were created by agents at the 2025 Databricks acquisition. turbopuffer: object storage as source of truth, NVMe and RAM as cache. Git: immutable objects addressed by hash; a branch is one hash. S3, since late 2024: writes conditional on the current version, so a compare-and-swap fences a stale writer without a consensus service.
+
+## 4. Design
+
+The knowledge computer is a tree of actors, each with an address, a mailbox and a copy-on-write file system. An actor runs one turn at a time: it takes its messages, works with a shell, git and Postgres, and commits after every model step, as immutable segments in object storage plus one conditional swap of its root, so a crash loses one step. Actors share nothing, so no lock, log or coordinator sits between them, and throughput is bounded by the object store. A fork is a new root over the same segments: one small write at any size.
+
+## 5. Cost, from list prices
+
+- **Idle:** about $0.023 per GB-month on S3, against about $0.24 for SSD with three replicas. 10,000 agents at 1 GB each cost about $230 a month.
+- **Fork:** 100 copies of 20 GB write 2 TB, over 30 minutes at 1 GB/s. By pointer, it is 100 small writes for under $0.001.
+- **Commit:** two writes, about $0.00001 per step, or about $0.09 per agent-day at one step every ten seconds. Tens of milliseconds, against seconds of model time.
+- **Scale:** at least 3,500 writes a second per S3 prefix, partitioned by key, with no shared commit path.
+
+## 6. Conclusion
+
+With the model as processor and immutable state as substrate, forking a world, replaying past work under a new model and turning corrections into tests become pointer operations. Scaled out, superintelligence is a storage problem.
